@@ -51,6 +51,13 @@ def validar_correo_unico(email, user_id=None):
     return correo
 
 
+def validar_usuario_unico(username, user_id=None):
+    usuario = username.strip()
+    if User.objects.filter(username__iexact=usuario).exclude(pk=user_id).exists():
+        raise forms.ValidationError("Ese nombre de usuario ya está registrado.")
+    return usuario
+
+
 class RegistroForm(forms.ModelForm):
     email = forms.EmailField(required=True)
     password1 = forms.CharField(strip=False, widget=forms.PasswordInput)
@@ -59,6 +66,9 @@ class RegistroForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["username", "email"]
+
+    def clean_username(self):
+        return validar_usuario_unico(self.cleaned_data["username"])
 
     def clean_email(self):
         return validar_correo_unico(self.cleaned_data["email"])
@@ -92,6 +102,9 @@ class CrearUsuarioForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["username", "email", "first_name", "last_name"]
+
+    def clean_username(self):
+        return validar_usuario_unico(self.cleaned_data["username"])
 
     def clean_email(self):
         return validar_correo_unico(self.cleaned_data["email"])
