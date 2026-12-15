@@ -27,7 +27,13 @@
              placeholder="Elige tu nombre de usuario"
              autocomplete="username"
              maxlength="150"
+             aria-describedby="username-status"
+             data-username-check="{% url 'check_username' %}"
              required>
+      <small id="username-status"
+             class="field-status"
+             data-username-status
+             aria-live="polite"></small>
     </div>
     <div class="field">
       <label for="email">Correo electrónico</label>

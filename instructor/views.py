@@ -2,7 +2,9 @@ import logging
 
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import Group, User
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
@@ -127,6 +129,23 @@ def register_view(request):
             "correo": request.POST.get("email", ""),
         },
     )
+
+
+@require_http_methods(["GET"])
+@never_cache
+def check_username(request):
+    username = (request.GET.get("username", "") or "").strip()
+    try:
+        if not username:
+            raise ValidationError("El nombre de usuario es obligatorio.")
+        User._meta.get_field("username").run_validators(username)
+    except ValidationError:
+        available = False
+        message = "El nombre de usuario no tiene un formato válido."
+    else:
+        available = not User.objects.filter(username=username).exists()
+        message = "Nombre de usuario disponible." if available else "Ese nombre de usuario ya está registrado."
+    return JsonResponse({"available": available, "message": message})
 
 
 @require_POST

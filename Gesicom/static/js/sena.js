@@ -141,6 +141,51 @@
     input.addEventListener("input", validate);
     original?.addEventListener("input", validate);
   });
+  $$("[data-username-check]").forEach((input) => {
+    const status = $("[data-username-status]", input.closest(".field"));
+    let timer;
+    let controller;
+    const clearStatus = () => {
+      input.setCustomValidity("");
+      input.removeAttribute("aria-invalid");
+      status.className = "field-status";
+      status.textContent = "";
+    };
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      controller?.abort();
+      clearStatus();
+      const username = input.value.trim();
+      if (username.length < 3) return;
+      timer = setTimeout(async () => {
+        controller = new AbortController();
+        const url = new URL(input.dataset.usernameCheck, location.origin);
+        url.searchParams.set("username", username);
+        status.className = "field-status is-loading";
+        status.textContent = "Comprobando disponibilidad...";
+        try {
+          const response = await fetch(url.href, {
+            headers: { Accept: "application/json" },
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error();
+          const data = await response.json();
+          status.className =
+            "field-status " + (data.available ? "is-success" : "is-error");
+          status.textContent = data.message;
+          input.setAttribute("aria-invalid", String(!data.available));
+          input.setCustomValidity(
+            data.available ? "" : "Elige otro nombre de usuario.",
+          );
+        } catch (error) {
+          if (error.name !== "AbortError") {
+            status.className = "field-status";
+            status.textContent = "No se pudo comprobar ahora.";
+          }
+        }
+      }, 350);
+    });
+  });
   $$("[data-dropzone]").forEach((zone) => {
     const input = $("[data-file-input]", zone),
       label = $("[data-file-label]", zone);
