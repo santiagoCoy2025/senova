@@ -2,6 +2,8 @@ from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
 
+from cuentas.forms import CrearUsuarioForm
+
 
 class AuthFlowTests(TestCase):
     def setUp(self):
@@ -25,6 +27,7 @@ class AuthFlowTests(TestCase):
         User.objects.create_user("ocupado", email="ocupado@example.com", password="ClaveSegura42!")
         available = self.client.get(reverse("check_username"), {"username": "nuevo"})
         taken = self.client.get(reverse("check_username"), {"username": "ocupado"})
+        taken_different_case = self.client.get(reverse("check_username"), {"username": "OCUPADO"})
         invalid = self.client.get(reverse("check_username"), {"username": "nombre con espacios"})
         empty = self.client.get(reverse("check_username"))
 
@@ -32,10 +35,42 @@ class AuthFlowTests(TestCase):
         self.assertTrue(available.json()["available"])
         self.assertEqual(taken.status_code, 200)
         self.assertFalse(taken.json()["available"])
+        self.assertEqual(taken_different_case.status_code, 200)
+        self.assertFalse(taken_different_case.json()["available"])
         self.assertEqual(invalid.status_code, 200)
         self.assertFalse(invalid.json()["available"])
         self.assertEqual(empty.status_code, 200)
         self.assertFalse(empty.json()["available"])
+
+    def test_registration_rejects_username_with_different_case(self):
+        User.objects.create_user("ocupado", email="ocupado@example.com", password="ClaveSegura42!")
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": "OCUPADO",
+                "email": "nuevo@example.com",
+                "password1": "Abcdef1!",
+                "password2": "Abcdef1!",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Ese nombre de usuario ya está registrado.")
+        self.assertFalse(User.objects.filter(username="OCUPADO").exists())
+
+    def test_admin_user_creation_rejects_username_with_different_case(self):
+        User.objects.create_user("ocupado", email="ocupado@example.com", password="ClaveSegura42!")
+        form = CrearUsuarioForm(
+            data={
+                "username": "OCUPADO",
+                "email": "nuevo@example.com",
+                "first_name": "",
+                "last_name": "",
+                "password": "ClaveSegura42!",
+                "password_confirm": "ClaveSegura42!",
+            }
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("Ese nombre de usuario ya está registrado.", form.errors["username"])
 
     def test_register_and_login(self):
         resp = self.client.post(

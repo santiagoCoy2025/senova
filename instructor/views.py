@@ -143,7 +143,7 @@ def check_username(request):
         available = False
         message = "El nombre de usuario no tiene un formato válido."
     else:
-        available = not User.objects.filter(username=username).exists()
+        available = not User.objects.filter(username__iexact=username).exists()
         message = "Nombre de usuario disponible." if available else "Ese nombre de usuario ya está registrado."
     return JsonResponse({"available": available, "message": message})
 
