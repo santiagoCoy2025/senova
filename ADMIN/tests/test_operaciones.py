@@ -43,6 +43,41 @@ class OperacionesAdminTests(TestCase):
         self.assertFalse(self.member.is_active)
         self.assertTrue(RegistroSeguridad.objects.filter(actor=self.admin, accion="admin:desactivar").exists())
 
+    def test_account_password_fields_can_be_revealed(self):
+        directory = self.client.get(self.directory)
+        self.assertContains(directory, 'data-password-toggle="admin-confirm-password"')
+        create = self.client.get(reverse("admin_personalizado:crear_usuario"))
+        self.assertContains(create, 'data-password-toggle="password_confirm"')
+        self.assertContains(create, 'data-username-check="/register/username/"')
+        self.assertContains(create, 'data-username-status')
+        detail = self.client.get(self.detail)
+        for field in [
+            "confirm-status",
+            "confirm-update_profile",
+            "confirm-update_groups",
+            "confirm-change_password",
+            "nueva_password",
+            "confirmar_password",
+        ]:
+            with self.subTest(field=field):
+                self.assertContains(detail, f'data-password-toggle="{field}"')
+        self.assertContains(detail, 'id="nueva_password"')
+        self.assertContains(detail, "data-password-strength")
+        self.assertContains(detail, 'class="password-meter"')
+        self.assertContains(detail, 'role="progressbar"')
+        self.assertContains(detail, 'aria-valuenow="0"')
+
+    def test_dashboard_quick_actions_link_to_frequent_tasks(self):
+        response = self.client.get(reverse("admin_personalizado:dashboard"))
+        for url in [
+            reverse("admin_personalizado:crear_usuario"),
+            reverse("evidencia"),
+            reverse("notificaciones:crear_plazo"),
+            reverse("notificaciones:crear_novedad"),
+        ]:
+            with self.subTest(url=url):
+                self.assertContains(response, f'href="{url}"')
+
     def test_bulk_is_atomic_for_protected_or_self_accounts(self):
         for ids in [[self.member.pk, self.root.pk], [self.member.pk, self.admin.pk], [self.member.pk, 999999]]:
             with self.subTest(ids=ids), self.assertRaises(ValidationError):

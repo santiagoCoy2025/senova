@@ -42,8 +42,14 @@
                      name="username"
                      value="{{ nombre_usuario|default:'' }}"
                      maxlength="150"
+                     aria-describedby="admin-username-status"
+                     data-username-check="{% url 'check_username' %}"
                      required
                      autocomplete="off">
+              <small id="admin-username-status"
+                     class="field-status"
+                     data-username-status
+                     aria-live="polite"></small>
             </div>
             <div class="field">
               <label for="email">Correo electrónico *</label>
@@ -76,19 +82,32 @@
                         aria-label="Mostrar contraseña"
                         aria-pressed="false">{% icon 'eye' %}</button>
               </div>
-              <div class="password-meter" aria-hidden="true">
+              <div class="password-meter"
+                   role="progressbar"
+                   aria-label="Fortaleza estimada de la contraseña"
+                   aria-valuemin="0"
+                   aria-valuemax="100"
+                   aria-valuenow="0"
+                   aria-valuetext="Sin contraseña">
                 <span></span>
               </div>
             </div>
             <div class="field">
               <label for="password_confirm">Confirmar contraseña *</label>
-              <input id="password_confirm"
-                     name="password_confirm"
-                     type="password"
-                     minlength="8"
-                     required
-                     autocomplete="new-password"
-                     data-confirm-password="password">
+              <div class="password-wrap">
+                <input id="password_confirm"
+                       name="password_confirm"
+                       type="password"
+                       minlength="8"
+                       required
+                       autocomplete="new-password"
+                       data-confirm-password="password">
+                <button class="icon-button"
+                        type="button"
+                        data-password-toggle="password_confirm"
+                        aria-label="Mostrar contraseña"
+                        aria-pressed="false">{% icon 'eye' %}</button>
+              </div>
             </div>
           </div>
         </div>
